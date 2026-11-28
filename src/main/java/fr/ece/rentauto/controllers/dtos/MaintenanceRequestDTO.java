@@ -16,9 +16,6 @@ public class MaintenanceRequestDTO {
     @NotNull
     private LocalDate startDate;
 
-    @NotNull
-    private LocalDate endDate;
-
     @NotBlank
     private String description;
 

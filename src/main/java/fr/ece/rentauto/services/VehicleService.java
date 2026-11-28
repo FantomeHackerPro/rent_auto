@@ -13,5 +13,7 @@ public interface VehicleService {
     VehicleEntity getVehicle(Long id) throws AppException;
     void addVehicle(VehicleRequestDTO request) throws AppException;
     void updateVehicle(Long id, VehicleRequestDTO request) throws AppException;
+    void updateVehicle(VehicleEntity request) throws AppException;
     void deleteVehicle(Long id);
+    long countByAgencyId(Long agencyId);
 }

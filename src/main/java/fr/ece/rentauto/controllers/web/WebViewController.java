@@ -1,7 +1,9 @@
 package fr.ece.rentauto.controllers.web;
 
+import fr.ece.rentauto.controllers.dtos.AgencyResponseDTO;
 import fr.ece.rentauto.controllers.dtos.BookingResponseDTO;
 import fr.ece.rentauto.controllers.dtos.CustomerResponseDTO;
+import fr.ece.rentauto.controllers.dtos.StaffResponseDTO;
 import fr.ece.rentauto.domaines.entities.CustomUserDetails;
 import fr.ece.rentauto.domaines.enumerations.*;
 import fr.ece.rentauto.domaines.mappers.*;
@@ -14,6 +16,7 @@ import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
 
+import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -165,7 +168,35 @@ public class WebViewController {
     }
 
     @GetMapping("/manager/dashboard")
-    public String dashboardManager (Model model) {
+    public String dashboardManager(@AuthenticationPrincipal CustomUserDetails userDetails, Model model) {
+        StaffResponseDTO staff = (userDetails != null) ? userDetails.getStaff() : null;
+        AgencyResponseDTO agency = (staff != null) ? staff.getAgency() : null;
+        Long agencyId = (agency != null) ? agency.getId() : null;
+
+        long employeeCount =  staffService.countByAgencyId(agencyId);
+        long customerCount = customerService.countByAgencyId(agencyId);
+        long vehicleCount = vehicleService.countByAgencyId(agencyId);
+
+        // Données du graphique (exemple : 7 derniers jours)
+        List<String> chartDates = bookingService.getLastNDaysLabels(7, agencyId);
+        List<Long> bookingsSeries = bookingService.getDailyCounts(7, agencyId);
+        List<BigDecimal> paymentsSeries = paymentService.getDailyTotals(7, agencyId);
+        List<Long> customersSeries = customerService.getDailyCounts(7);
+
+        // Dernières réservations (ex: 5 plus récentes)
+        List<BookingResponseDTO> recentBookings = bookingService.findRecentBooking(agencyId, 5);
+
+        model.addAttribute("agency", agency);
+        model.addAttribute("employeeCount", employeeCount);
+        model.addAttribute("customerCount", customerCount);
+        model.addAttribute("vehicleCount", vehicleCount);
+
+        model.addAttribute("chartDates", chartDates);
+        model.addAttribute("bookingsSeries", bookingsSeries);
+        model.addAttribute("paymentsSeries", paymentsSeries);
+        model.addAttribute("customersSeries", customersSeries);
+        model.addAttribute("recentBookings", recentBookings);
+
         model.addAttribute("pageTitle", "Tableau de bord - Rent Auto");
         model.addAttribute("sectionTitle", "");
         model.addAttribute("sectionGroupTitle", "");
@@ -175,7 +206,35 @@ public class WebViewController {
     }
 
     @GetMapping("/staff/dashboard")
-    public String dashboardStaff (Model model) {
+    public String dashboardStaff(@AuthenticationPrincipal CustomUserDetails userDetails, Model model) {
+        StaffResponseDTO staff = (userDetails != null) ? userDetails.getStaff() : null;
+        AgencyResponseDTO agency = (staff != null) ? staff.getAgency() : null;
+        Long agencyId = (agency != null) ? agency.getId() : null;
+
+        long employeeCount =  staffService.countByAgencyId(agencyId);
+        long customerCount = customerService.countByAgencyId(agencyId);
+        long vehicleCount = vehicleService.countByAgencyId(agencyId);
+
+        // Données du graphique (exemple : 7 derniers jours)
+        List<String> chartDates = bookingService.getLastNDaysLabels(7, agencyId);
+        List<Long> bookingsSeries = bookingService.getDailyCounts(7, agencyId);
+        List<BigDecimal> paymentsSeries = paymentService.getDailyTotals(7, agencyId);
+        List<Long> customersSeries = customerService.getDailyCounts(7);
+
+        // Dernières réservations (ex: 5 plus récentes)
+        List<BookingResponseDTO> recentBookings = bookingService.findRecentBooking(agencyId, 5);
+
+        model.addAttribute("agency", agency);
+        model.addAttribute("employeeCount", employeeCount);
+        model.addAttribute("customerCount", customerCount);
+        model.addAttribute("vehicleCount", vehicleCount);
+
+        model.addAttribute("chartDates", chartDates);
+        model.addAttribute("bookingsSeries", bookingsSeries);
+        model.addAttribute("paymentsSeries", paymentsSeries);
+        model.addAttribute("customersSeries", customersSeries);
+        model.addAttribute("recentBookings", recentBookings);
+
         model.addAttribute("pageTitle", "Tableau de bord - Rent Auto");
         model.addAttribute("sectionTitle", "");
         model.addAttribute("sectionGroupTitle", "");
@@ -216,18 +275,18 @@ public class WebViewController {
     }
 
     @GetMapping("/payment")
-    public String payment (Model model) {
+    public String payment (@AuthenticationPrincipal CustomUserDetails userDetails, Model model) {
+        StaffResponseDTO staff = (userDetails != null) ? userDetails.getStaff() : null;
         model.addAttribute("pageTitle", "Gestion des paiements - Rent Auto");
         model.addAttribute("sectionTitle", "Paiements");
-        model.addAttribute("data", PaymentMapper.mapToPaymentResponseList(this.paymentService.getPayments()));
+        assert staff != null;
+        model.addAttribute("data", PaymentMapper.mapToPaymentResponseList(this.paymentService.getPaymentByAgencyId(PaymentStatus.PENDING, staff.getAgency().getId())));
         model.addAttribute("roles", StaffRole.values());
         model.addAttribute("sectionGroupTitle", "");
         model.addAttribute("content", "payment/index");
-        model.addAttribute("listTitle", "Liste des paiements");
+        model.addAttribute("listTitle", "Liste des paiements à valider");
         model.addAttribute("addModal", "payment/add");
-        model.addAttribute("addModalTitle", "Enregistrement d'un paiement");
-        model.addAttribute("updateModal", "payment/update");
-        model.addAttribute("updateModalTitle", "Edition d'un paiement");
+        model.addAttribute("addModalTitle", "Validation du paiement");
 
         return "layouts/main";
     }

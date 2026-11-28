@@ -17,7 +17,7 @@ public class PaymentMapper {
         payment.setAmount(request.getAmount());
         payment.setPaymentDate(request.getPaymentDate());
         payment.setPaymentMode(request.getPaymentMode());
-        payment.setStatus(request.getPaymentMode().equals(PaymentMode.CASH) ? PaymentStatus.CONFIRMED : PaymentStatus.PENDING);
+        payment.setStatus(PaymentStatus.PENDING);
         payment.setCreatedAt(LocalDateTime.now());
         return payment;
     }

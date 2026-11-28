@@ -12,7 +12,11 @@ import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.LocalDate;
+import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
+import java.util.stream.Collectors;
 
 @AllArgsConstructor
 @Service
@@ -47,5 +51,39 @@ public class CustomerProvider implements CustomerService{
     @Override
     public void deleteCustomer(Long id) {
 
+    }
+
+    @Override
+    public long countByAgencyId(Long agencyId) {
+        return this.customerRepository.countDistinctByAgencyId(agencyId);
+    }
+
+    @Override
+    public List<Long> getDailyCounts(int days) {
+        LocalDate startDate = LocalDate.now().minusDays(days - 1L);
+        List<Object[]> rows = customerRepository.countCreatedPerDaySince(startDate.atStartOfDay());
+
+        Map<LocalDate, Long> countsByDay = rows.stream()
+                .collect(Collectors.toMap(
+                        row -> extractLocalDate(row[0]),
+                        row -> ((Number) row[1]).longValue()
+                ));
+
+        List<Long> series = new ArrayList<>(days);
+        for (int i = 0; i < days; i++) {
+            LocalDate date = startDate.plusDays(i);
+            series.add(countsByDay.getOrDefault(date, 0L));
+        }
+        return series;
+    }
+
+    private LocalDate extractLocalDate(Object value) {
+        if (value instanceof LocalDate ld) {
+            return ld;
+        }
+        if (value instanceof java.sql.Date sqlDate) {
+            return sqlDate.toLocalDate();
+        }
+        return LocalDate.parse(value.toString().substring(0, 10));
     }
 }

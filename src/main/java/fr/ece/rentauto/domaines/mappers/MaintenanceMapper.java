@@ -13,7 +13,6 @@ public class MaintenanceMapper {
     public static MaintenanceEntity mapToMaintenanceToAdd(MaintenanceRequestDTO request) {
         MaintenanceEntity maintenance = new MaintenanceEntity();
         maintenance.setDescription(request.getDescription());
-        maintenance.setEndDate(request.getEndDate());
         maintenance.setStartDate(request.getStartDate());
         maintenance.setCreatedAt(LocalDateTime.now());
         return maintenance;
@@ -21,7 +20,6 @@ public class MaintenanceMapper {
 
     public static MaintenanceEntity mapToMaintenanceToUpdate(MaintenanceEntity maintenanceToUpdate, MaintenanceRequestDTO request) {
         maintenanceToUpdate.setDescription(request.getDescription());
-        maintenanceToUpdate.setEndDate(request.getEndDate());
         maintenanceToUpdate.setStartDate(request.getStartDate());
         maintenanceToUpdate.setUpdatedAt(LocalDateTime.now());
         return maintenanceToUpdate;

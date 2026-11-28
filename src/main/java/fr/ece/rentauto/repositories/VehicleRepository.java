@@ -8,4 +8,6 @@ import java.util.List;
 
 public interface VehicleRepository extends JpaRepository<VehicleEntity, Long> {
     List<VehicleEntity> findAllByStatus(VehicleStatus status);
+
+    long countByAgencyId(Long agencyId);
 }

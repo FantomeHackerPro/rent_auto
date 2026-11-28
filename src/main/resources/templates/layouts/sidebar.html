@@ -52,6 +52,12 @@
             </a>
         </li><!-- End AGENT Nav -->
 
+        <li class="nav-item" sec:authorize="hasAnyRole('AGENT', 'MANAGER')">
+            <a class="nav-link collapsed" th:href="@{/payment}">
+                <i class="bi bi-people"></i><span>Paiements à valider</span>
+            </a>
+        </li><!-- End AGENT Nav -->
+
         <li class="nav-item" sec:authorize="hasAnyRole('AGENT','MANAGER')">
             <a class="nav-link collapsed" th:href="@{/booking}">
                 <i class="bi bi-card-checklist"></i><span>Réservations</span>

@@ -3,6 +3,8 @@ package fr.ece.rentauto.services;
 import fr.ece.rentauto.configs.AppException;
 import fr.ece.rentauto.domaines.entities.MaintenanceEntity;
 import fr.ece.rentauto.controllers.dtos.MaintenanceRequestDTO;
+import fr.ece.rentauto.domaines.entities.VehicleEntity;
+import fr.ece.rentauto.domaines.enumerations.VehicleStatus;
 import fr.ece.rentauto.domaines.mappers.MaintenanceMapper;
 import fr.ece.rentauto.repositories.MaintenanceRepository;
 import lombok.AllArgsConstructor;
@@ -10,6 +12,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.LocalDate;
 import java.util.List;
 
 @AllArgsConstructor
@@ -32,7 +35,10 @@ public class MaintenanceProvider implements MaintenanceService{
     @Override
     public void addMaintenance(MaintenanceRequestDTO request) throws AppException {
         MaintenanceEntity maintenanceToAdd = MaintenanceMapper.mapToMaintenanceToAdd(request);
-        maintenanceToAdd.setVehicle(this.vehicleService.getVehicle(request.getVehicleId()));
+        VehicleEntity vehicle = this.vehicleService.getVehicle(request.getVehicleId());
+        vehicle.setStatus(VehicleStatus.IN_MAINTENANCE);
+        this.vehicleService.updateVehicle(vehicle);
+        maintenanceToAdd.setVehicle(vehicle);
         this.maintenanceRepository.save(maintenanceToAdd);
     }
 
@@ -48,5 +54,15 @@ public class MaintenanceProvider implements MaintenanceService{
     @Override
     public void deleteMaintenance(Long id) {
 
+    }
+
+    @Override
+    public void endMaintenance(Long id) throws AppException {
+        MaintenanceEntity maintenance = this.getMaintenanceById(id);
+        maintenance.setEndDate(LocalDate.now());
+        VehicleEntity vehicle = maintenance.getVehicle();
+        vehicle.setStatus(VehicleStatus.AVAILABLE);
+        this.vehicleService.updateVehicle(vehicle);
+        this.maintenanceRepository.save(maintenance);
     }
 }
