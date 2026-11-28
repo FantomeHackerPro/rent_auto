@@ -12,4 +12,6 @@ public interface CustomerService {
     CustomerEntity addCustomer(CustomerRequestDTO request) throws AppException;
     void updateCustomer(Long id, CustomerRequestDTO request) throws AppException;
     void deleteCustomer(Long id);
+    long countByAgencyId(Long agencyId);
+    List<Long> getDailyCounts(int i);
 }

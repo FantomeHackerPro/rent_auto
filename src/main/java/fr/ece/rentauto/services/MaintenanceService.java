@@ -12,4 +12,5 @@ public interface MaintenanceService {
     void addMaintenance(MaintenanceRequestDTO request) throws AppException;
     void updateMaintenance(Long id, MaintenanceRequestDTO request) throws AppException;
     void deleteMaintenance(Long id);
+    void endMaintenance(Long id) throws AppException;
 }

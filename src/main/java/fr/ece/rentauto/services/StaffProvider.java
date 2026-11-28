@@ -65,4 +65,9 @@ public class StaffProvider implements StaffService{
     public void deleteStaff(Long id) {
 
     }
+
+    @Override
+    public long countByAgencyId(Long agencyId) {
+        return this.staffRepository.countByAgencyId(agencyId);
+    }
 }

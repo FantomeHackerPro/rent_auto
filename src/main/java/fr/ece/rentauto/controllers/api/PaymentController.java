@@ -2,8 +2,10 @@ package fr.ece.rentauto.controllers.api;
 
 import fr.ece.rentauto.configs.AppException;
 import fr.ece.rentauto.configs.ResponseMessage;
+import fr.ece.rentauto.controllers.dtos.PaymentConfirmationRequestDTO;
 import fr.ece.rentauto.controllers.dtos.PaymentRequestDTO;
 import fr.ece.rentauto.controllers.dtos.PaymentResponseDTO;
+import fr.ece.rentauto.domaines.enumerations.PaymentStatus;
 import fr.ece.rentauto.domaines.mappers.PaymentMapper;
 import fr.ece.rentauto.services.PaymentService;
 import lombok.AllArgsConstructor;
@@ -20,9 +22,9 @@ public class PaymentController {
 
     private PaymentService paymentService;
 
-    @GetMapping
-    public ResponseMessage<List<PaymentResponseDTO>> getAgencies() {
-        List<PaymentResponseDTO> payments = PaymentMapper.mapToPaymentResponseList(paymentService.getPayments());
+    @GetMapping("/{agencyId}/pending")
+    public ResponseMessage<List<PaymentResponseDTO>> getAgencies(@PathVariable Long agencyId) throws AppException {
+        List<PaymentResponseDTO> payments = PaymentMapper.mapToPaymentResponseList(paymentService.getPaymentByAgencyId(PaymentStatus.PENDING, agencyId));
         return getListResponseMessage(payments);
     }
 
@@ -67,6 +69,17 @@ public class PaymentController {
         int code = HttpStatus.CREATED.value();
         ResponseMessage<PaymentResponseDTO> response = new ResponseMessage<>();
         response.setMessage("Payment has been created successfully");
+        response.setStatus(code);
+        response.setCode(code);
+        return response;
+    }
+
+    @PostMapping("/validate")
+    public ResponseMessage<?> confirmPayment(@RequestBody PaymentConfirmationRequestDTO request) throws AppException {
+        paymentService.confirmPayment(request);
+        int code = HttpStatus.OK.value();
+        ResponseMessage<PaymentResponseDTO> response = new ResponseMessage<>();
+        response.setMessage("Payment has been validated successfully");
         response.setStatus(code);
         response.setCode(code);
         return response;

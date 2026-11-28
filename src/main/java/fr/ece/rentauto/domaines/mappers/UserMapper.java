@@ -34,7 +34,7 @@ public class UserMapper {
         response.setPassword(user.getPassword());
         response.setUsername(user.getUsername());
         response.setRole(user.getRole());
-        response.setStaff(StaffMapper.mapToStaffSummaryResponse(user.getStaff()));
+        response.setStaff(StaffMapper.mapToStaffResponse(user.getStaff()));
         response.setCustomer(CustomerMapper.mapToCustomerResponse(user.getCustomer()));
         return response;
     }

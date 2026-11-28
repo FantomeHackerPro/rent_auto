@@ -2,6 +2,7 @@ package fr.ece.rentauto.services;
 
 import fr.ece.rentauto.configs.AppException;
 import fr.ece.rentauto.controllers.dtos.AmountEstimationRequestDTO;
+import fr.ece.rentauto.controllers.dtos.BookingResponseDTO;
 import fr.ece.rentauto.controllers.dtos.ContractRequestDTO;
 import fr.ece.rentauto.domaines.entities.BookingEntity;
 import fr.ece.rentauto.controllers.dtos.BookingRequestDTO;
@@ -11,15 +12,22 @@ import fr.ece.rentauto.domaines.mappers.BookingMapper;
 import fr.ece.rentauto.domaines.mappers.ContractMapper;
 import fr.ece.rentauto.repositories.BookingRepository;
 import lombok.AllArgsConstructor;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.awt.print.Pageable;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.time.temporal.ChronoUnit;
+import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
+import java.util.Map;
+import java.util.stream.Collectors;
 
 @AllArgsConstructor
 @Service
@@ -106,5 +114,86 @@ public class BookingProvider implements BookingService {
         return request.getAmount()
                 .multiply(BigDecimal.valueOf(numberOfDays))
                 .setScale(MONETARY_SCALE, ROUNDING_MODE);
+    }
+
+    @Override
+    public List<String> getLastNDaysLabels(int count, Long agencyId) {
+        LocalDate today = LocalDate.now();
+        LocalDate startDate = today.minusDays(6); // 7 jours inclus : J-6 à J
+        LocalDateTime startDateTime = startDate.atStartOfDay();
+
+        Map<LocalDate, Long> countsByDay = bookingRepository
+                .countBookingsPerDayByAgencySince(agencyId, startDateTime)
+                .stream()
+                .collect(Collectors.toMap(
+                        row -> ((java.sql.Date) row[0]).toLocalDate(), // ou (LocalDate) row[0] selon le dialecte
+                        row -> ((Number) row[1]).longValue()
+                ));
+
+        List<String> chartDates = new ArrayList<>();
+        List<Long> bookingsSeries = new ArrayList<>();
+        for (int i = 0; i < count; i++) {
+            LocalDate date = startDate.plusDays(i);
+            chartDates.add(date.toString());
+            bookingsSeries.add(countsByDay.getOrDefault(date, 0L));
+        }
+        return chartDates;
+    }
+
+    @Override
+    public List<Long> getDailyCounts(int days, Long agencyId) {
+        LocalDate startDate = LocalDate.now().minusDays(days - 1L);
+        if (agencyId == null) {
+            return Collections.nCopies(days, 0L);
+        }
+
+        List<Object[]> rows = bookingRepository.countBookingsPerDayByAgencySince(
+                agencyId,
+                startDate.atStartOfDay()
+        );
+
+        Map<LocalDate, Long> countsByDay = rows.stream()
+                .collect(Collectors.toMap(
+                        row -> extractLocalDate(row[0]),
+                        row -> ((Number) row[1]).longValue()
+                ));
+
+        List<Long> series = new ArrayList<>(days);
+        for (int i = 0; i < days; i++) {
+            LocalDate date = startDate.plusDays(i);
+            series.add(countsByDay.getOrDefault(date, 0L));
+        }
+        return series;
+    }
+
+    @Override
+    public List<BookingResponseDTO> findRecentBooking(Long agencyId, int count) {
+        return BookingMapper.mapToBookingResponseList(this.bookingRepository.findRecentBooking(agencyId, count));
+    }
+
+    public List<String> getLastNDaysLabels(int days) {
+        LocalDate startDate = LocalDate.now().minusDays(days - 1L);
+        List<String> labels = new ArrayList<>(days);
+        for (int i = 0; i < days; i++) {
+            labels.add(startDate.plusDays(i).toString());
+        }
+        return labels;
+    }
+
+    public List<BookingEntity> findRecentByAgencyId(Long agencyId, int limit) {
+        if (agencyId == null) {
+            return Collections.emptyList();
+        }
+        return bookingRepository.findRecentByAgencyId(agencyId, (Pageable) PageRequest.of(0, limit));
+    }
+
+    private LocalDate extractLocalDate(Object value) {
+        if (value instanceof LocalDate ld) {
+            return ld;
+        }
+        if (value instanceof java.sql.Date sqlDate) {
+            return sqlDate.toLocalDate();
+        }
+        return LocalDate.parse(value.toString().substring(0, 10));
     }
 }

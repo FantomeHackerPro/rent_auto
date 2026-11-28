@@ -12,4 +12,5 @@ public interface StaffService {
     void addStaff(StaffRequestDTO request) throws AppException;
     void updateStaff(Long id, StaffRequestDTO request) throws AppException;
     void deleteStaff(Long id);
+    long countByAgencyId(Long agencyId);
 }

@@ -150,10 +150,9 @@
                         render: function(data, type, row) {
                             let item1 = row.status === "PENDING" ? '<i class="bi bi-pencil-fill text-warning pr-5 pl-5 openUpdModal" title="modifier" data-bs-toggle="modal" sec:authorize="hasRole(\'CUSTOMER\')" data-bs-target="#upd" data-id="'+row.id+'" id="open-update-modal" style="cursor: pointer; margin: 0 5px"></i>' : '';
                             let item2 = '<i class="bi bi-credit-card text-primary pr-5 pl-5 openPayementModal" title="paiements" data-bs-toggle="modal" sec:authorize="hasAnyRole(\'AGENT\', \'MANAGER\', \'CUSTOMER\')" data-bs-target="#payment" data-id="'+row.id+'" style="cursor: pointer; margin: 0 5px"></i>';
-                            let item3 = '<i class="bi bi-card-heading text-primary pr-5 pl-5" title="contrat" data-bs-toggle="modal" sec:authorize="hasAnyRole(\'AGENT\', \'MANAGER\', \'CUSTOMER\')" data-id="'+row.id+'" style="cursor: pointer; margin: 0 5px"></i>';
                             let item4 = row.status === "PENDING" ? '<i class="bi bi-trash-fill text-danger pr-5 pl-5 openCancelModal" sec:authorize="hasRole(\'CUSTOMER\')" title="supprimer" data-bs-toggle="modal" data-bs-target="#cancel" data-id="'+row.id+'" style="cursor: pointer; margin: 0 5px"></i>' : '';
 
-                            return item1 + ' ' + item2 + ' ' + item3 + ' ' + item4;
+                            return item1 + ' ' + item2 + ' ' + item4;
                         }
                     },
                 ]

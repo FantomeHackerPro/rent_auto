@@ -60,6 +60,17 @@ public class MaintenanceController {
         return response;
     }
 
+    @PutMapping("/{id}")
+    public ResponseMessage<?> endMaintenance(@PathVariable Long id) throws AppException {
+        maintenanceService.endMaintenance(id);
+        int code = HttpStatus.CREATED.value();
+        ResponseMessage<?> response = new ResponseMessage<>();
+        response.setMessage("Maintenance has been created successfully.");
+        response.setStatus(code);
+        response.setCode(code);
+        return response;
+    }
+
     @PutMapping("/{id}/update")
     public ResponseMessage<?> updateMaintenance(@PathVariable Long id, @RequestBody MaintenanceRequestDTO request) throws AppException {
         maintenanceService.updateMaintenance(id, request);

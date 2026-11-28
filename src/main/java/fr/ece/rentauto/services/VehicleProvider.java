@@ -71,16 +71,26 @@ public class VehicleProvider implements VehicleService {
 
         if (request.getImage() != null && !request.getImage().isEmpty()) {
             String newImagePath = fileStorageService.saveVehicleImage(request.getImage());
-            vehicleToUpdate.setImageUrl(newImagePath); // Met à jour l'URL en base
-            fileStorageService.deleteVehicleImage(oldImageUrl); // Supprime l'ancien fichier
+            vehicleToUpdate.setImageUrl(newImagePath);
+            fileStorageService.deleteVehicleImage(oldImageUrl);
         }
 
         vehicleRepository.save(vehicleToUpdate);
+    }
+
+    @Override
+    public void updateVehicle(VehicleEntity request) throws AppException {
+        this.vehicleRepository.save(request);
     }
 
     @Transactional
     @Override
     public void deleteVehicle(Long id) {
 
+    }
+
+    @Override
+    public long countByAgencyId(Long agencyId) {
+        return this.vehicleRepository.countByAgencyId(agencyId);
     }
 }

@@ -334,7 +334,7 @@
         });
     });
 
-    let contractId = null;
+    let contractId;
 
     function getCsrfHeaders() {
         const activeToken = typeof csrfToken !== 'undefined' ? csrfToken : (typeof token !== 'undefined' ? token : null);
