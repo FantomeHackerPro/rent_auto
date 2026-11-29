@@ -1,51 +1,47 @@
-<div class="modal-content" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<div class="modal-content" xmlns:sec="http://www.thymeleaf.org/extras/spring-security" xmlns:th="http://www.thymeleaf.org">
     <div class="modal-header text-black bg-light">
         <h5 class="modal-title" th:text="${paymentModalTitle}">Title</h5>
         <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
     </div>
     <div class="modal-body">
         <form id="add-form" class="needs-validation" sec:authorize="hasAnyRole('CUSTOMER')" novalidate>
-            <div class="card">
+            <div class="card mb-3">
                 <div class="card-body">
                     <h5 class="card-title">Nouveau paiement</h5>
                     <div class="container">
-                        <div class="row g-1">
+                        <div class="alert alert-primary bg-primary-subtle border-0 d-flex justify-content-between align-items-center mb-3">
+                            <span>Montant restant à régler :</span>
+                            <strong class="fs-5" id="paymentAmountDisplay">0,00 €</strong>
+                        </div>
+                        <div class="row g-2">
 
-                            <div class="col-md-6">
+                            <div class="col-md-4">
                                 <div class="form-floating">
-                                    <input class="form-control" id="floatingAmountToPay" name="amountToPay" placeholder="Montant" type="text" disabled>
-                                    <label for="floatingAmountToPay">Montant à payer <i class="text-danger">*</i></label>
-                                    <div class="invalid-feedback">Veuillez saisir la montant.</div>
-                                </div>
-                            </div>
-
-                            <div class="col-md-6">
-                                <div class="form-floating">
-                                    <input class="form-control" id="floatingAmount" name="amount" placeholder="Montant" type="text" required>
+                                    <input class="form-control" id="floatingAmount" name="amount" placeholder="Montant" type="number" step="0.01" min="0.01" required>
                                     <label for="floatingAmount">Montant <i class="text-danger">*</i></label>
-                                    <div class="invalid-feedback">Veuillez saisir la montant.</div>
+                                    <div class="invalid-feedback">Veuillez saisir un montant supérieur à 0.</div>
                                 </div>
                             </div>
 
-                            <div class="col-md-12">
+                            <div class="col-md-4">
                                 <div class="form-floating">
                                     <select class="form-select" id="floatingPaymentMode" data-placeholder="" aria-label="floatingPaymentMode" name="paymentMode" required>
-                                        <option></option>
+                                        <option value="" selected disabled>-- Choisir --</option>
                                         <option th:each="m : ${paymentModes}"
                                                 th:value="${m}"
                                                 th:text="${m}">
                                         </option>
                                     </select>
                                     <label for="floatingPaymentMode">Moyen de paiement <i class="text-danger">*</i></label>
-                                    <div class="invalid-feedback">Veuillez sélectionner un mode paiement.</div>
+                                    <div class="invalid-feedback">Veuillez sélectionner un mode de paiement.</div>
                                 </div>
                             </div>
 
-                            <div class="col-md-12">
+                            <div class="col-md-4">
                                 <div class="form-floating">
-                                    <input class="form-control" id="floatingPaymentDate" name="paymentDate" placeholder="Date de paiement" type="date" required>
-                                    <label for="floatingPaymentDate">Date de paiement <i class="text-danger">*</i></label>
-                                    <div class="invalid-feedback">Veuillez renseigner la date de paiement.</div>
+                                    <input class="form-control" id="floatingPaymentDate" name="paymentDate" placeholder="Date de paiement" type="date">
+                                    <label for="floatingPaymentDate">Date de paiement</label>
+                                    <div class="invalid-feedback">Veuillez renseigner une date valide.</div>
                                 </div>
                             </div>
 
@@ -61,11 +57,11 @@
         </form>
 
         <div class="card">
-            <div class="card-body ">
+            <div class="card-body">
                 <h5 class="card-title" th:text="${paymentListTitle}">Liste</h5>
 
                 <div>
-                    <table class="table table-striped " id="paymentItems">
+                    <table class="table table-striped" id="paymentItems">
                         <thead>
                         <tr>
                             <th>Montant payé</th>
@@ -84,88 +80,273 @@
 </div>
 
 <script th:inline="javascript">
-    $(document).on('click', '.openPayementModal', function() {
-        const data = itemData.find(item => item.id === parseInt($(this).attr('data-id'), 10));
-        let contractId = data.contract.id;
-        const amountToPay = data.contract.price;
-        $('input[name="amountToPay"]').val(amountToPay);
+    let currentPaymentContractId = null;
+    let currentContractPrice = 0;
+
+    function getCsrfHeaders() {
+        const metaToken = typeof token !== 'undefined' && token ? token : $('meta[name="_csrf"]').attr('content');
+        const metaHeader = typeof header !== 'undefined' && header ? header : $('meta[name="_csrf_header"]').attr('content');
+        return metaToken && metaHeader ? { [metaHeader]: metaToken } : {};
+    }
+
+    function toCents(value) {
+        const num = Number(value);
+        return Number.isFinite(num) ? Math.round(num * 100) : 0;
+    }
+
+    function fromCents(cents) {
+        return (Number(cents) || 0) / 100;
+    }
+
+    function formatEuro(value) {
+        const num = Number(value) || 0;
+        return num.toLocaleString('fr-FR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' €';
+    }
+
+    function extractContractPrice(booking) {
+        if (!booking) return 0;
+        const raw =
+            booking?.contract?.price ??
+            booking?.contract?.amount ??
+            booking?.contract?.totalPrice ??
+            booking?.price ??
+            booking?.amount ??
+            booking?.totalPrice ??
+            0;
+        const parsed = Number(raw);
+        return Number.isFinite(parsed) && parsed > 0 ? parsed : 0;
+    }
+
+    function extractPaymentsList(response) {
+        const payload = response?.data ?? response;
+        if (!Array.isArray(payload)) return [];
+        if (Array.isArray(payload[0])) return payload[0];
+        return payload;
+    }
+
+    function updateRemainingAmount(payments) {
+        const totalCents = toCents(currentContractPrice);
+
+        // On déduit les paiements confirmés et en cours (hors annulés)
+        const paidCents = (payments || [])
+            .filter(p => {
+                const status = String(p?.status || '').toUpperCase();
+                return status !== 'CANCELLED' && status !== 'FAILED' && status !== 'REJECTED';
+            })
+            .reduce((sum, p) => sum + toCents(p?.amount), 0);
+
+        const remainingCents = Math.max(0, totalCents - paidCents);
+        const remaining = fromCents(remainingCents);
+
+        $('#paymentAmountDisplay').text(formatEuro(remaining));
+
+        const $amountInput = $('#add-form input[name="amount"]');
+        if ($amountInput.length && remaining > 0) {
+            $amountInput.val(remaining.toFixed(2));
+        } else if ($amountInput.length) {
+            $amountInput.val('');
+        }
+
+        return remaining;
+    }
+
+    function renderPaymentsTable(payments) {
+        $("#paymentItems").DataTable({
+            data: payments || [],
+            destroy: true,
+            columns: [
+                {
+                    data: null,
+                    render: function (data, type, row) {
+                        return `<span class="badge bg-warning text-dark">${formatEuro(row.amount)}</span>`;
+                    }
+                },
+                {
+                    data: null,
+                    render: function (data, type, row) {
+                        return `<span class="badge bg-primary">${row.paymentDate ?? ''}</span>`;
+                    }
+                },
+                {
+                    data: null,
+                    render: function (data, type, row) {
+                        return `<span class="badge bg-secondary">${row.paymentMode ?? ''}</span>`;
+                    }
+                },
+                {
+                    data: null,
+                    render: function (data, type, row) {
+                        const status = String(row.status || '').toUpperCase();
+                        let bgColor;
+                        let label;
+
+                        switch (status) {
+                            case "PENDING":
+                                bgColor = "bg-warning text-dark";
+                                label = "En cours";
+                                break;
+                            case "CONFIRMED":
+                                bgColor = "bg-primary";
+                                label = "Confirmé";
+                                break;
+                            case "CANCELLED":
+                                bgColor = "bg-danger";
+                                label = "Annulé";
+                                break;
+                            default:
+                                bgColor = "bg-secondary";
+                                label = row.status || "Inconnu";
+                        }
+
+                        return `<span class="badge ${bgColor}">${label}</span>`;
+                    }
+                }
+            ]
+        });
+    }
+
+    function loadPaymentsForContract(contractId) {
+        if (!contractId) {
+            updateRemainingAmount([]);
+            renderPaymentsTable([]);
+            return;
+        }
 
         $.ajax({
             url: '/api/payments/' + contractId + '/contract',
             type: 'GET',
             contentType: 'application/json',
-            headers: token && header ? { [header]: token } : {},
-            success: function(response) {
-                console.log(response.data);
-                $("#paymentItems").DataTable({
-                    data: response.data[0],
-                    destroy: true,
-                    columns: [
-                        {
-                            data: null,
-                            render: function(data, type, row) {
-                                return `
-                                    <span class="badge bg-warning">${row.amount}</span>
-                                `;
-                            }
-                        },
-                        {
-                            data: null,
-                            render: function(data, type, row) {
-                                return `
-                                    <span class="badge bg-primary">${row.paymentDate}</span>
-                                `;
-                            }
-                        },
-                        {
-                            data: null,
-                            render: function(data, type, row) {
-                                    return `
-                                <span class="badge bg-secondary">${row.paymentMode}</span>
-                            `;
-                            }
-                        },
-                        {
-                            data: null,
-                            render: function(data, type, row) {
-                                let status = row.status;
-                                let bgColor;
-                                let label;
-
-                                switch (status) {
-                                    case "PENDING":
-                                        bgColor = "bg-warning";
-                                        label = "En cours";
-                                        break;
-                                    case "CONFIRMED":
-                                        bgColor = "bg-primary";
-                                        label = "Confirmé";
-                                        break;
-                                    case "CANCELLED":
-                                        bgColor = "bg-danger text-dark";
-                                        label = "Annulé";
-                                        break;
-                                    default:
-                                        bgColor = "bg-secondary";
-                                        label = status || "Unknown";
-                                }
-
-                                return `
-                                    <span class="badge ${bgColor}">${label}</span>
-                                `;
-                            }
-                        },
-                    ]
-                });
-
+            headers: getCsrfHeaders(),
+            success: function (response) {
+                const payments = extractPaymentsList(response);
+                updateRemainingAmount(payments);
+                renderPaymentsTable(payments);
             },
-            error: function(xhr, status, error) {
-                const serverMessage = xhr.responseJSON?.message || "Une erreur est survenue.";
-                alerts(serverMessage);
-                console.error("Erreur :", xhr.responseText || error);
-
+            error: function (xhr, status, error) {
+                const serverMessage = xhr.responseJSON?.message || "Une erreur est survenue lors du chargement des paiements.";
+                if (typeof alerts === 'function') {
+                    alerts(serverMessage);
+                }
+                console.error("Erreur chargement paiements :", xhr.responseText || error);
             }
         });
+    }
 
+    // Réinitialise la validité personnalisée dès que l'utilisateur modifie un champ
+    $(document).on('input change', '#add-form input, #add-form select', function () {
+        this.setCustomValidity('');
+    });
+
+    $(document).on('click', '.openPayementModal', function () {
+        const bookingId = parseInt($(this).attr('data-id'), 10);
+        const data = (typeof itemData !== 'undefined' ? itemData : []).find(item => Number(item.id) === bookingId);
+        if (!data) return;
+
+        currentPaymentContractId = data.contract?.id ?? data.contractId ?? null;
+        currentContractPrice = extractContractPrice(data);
+
+        const $form = $('#add-form');
+        if ($form.length) {
+            $form[0].reset();
+            $form.removeClass('was-validated');
+            $form.find('input, select').each(function () {
+                this.setCustomValidity('');
+            });
+            const today = new Date().toISOString().split('T')[0];
+            $form.find('input[name="paymentDate"]').val(today);
+        }
+
+        $('#paymentAmountDisplay').text(formatEuro(currentContractPrice));
+        loadPaymentsForContract(currentPaymentContractId);
+    });
+
+    $(document).on('click', '#add-form #submitBtn', function (e) {
+        e.preventDefault();
+
+        const form = document.getElementById('add-form');
+        if (!form) return;
+
+        const $form = $(form);
+        const amountInput = $form.find('input[name="amount"]')[0];
+        const rawAmount = parseFloat($form.find('input[name="amount"]').val());
+
+        if (amountInput) {
+            if (!Number.isFinite(rawAmount) || rawAmount <= 0) {
+                amountInput.setCustomValidity('Le montant doit être supérieur à 0');
+            } else {
+                amountInput.setCustomValidity('');
+            }
+        }
+
+        if (!form.checkValidity()) {
+            $form.addClass('was-validated');
+            return;
+        }
+
+        if (!currentPaymentContractId) {
+            if (typeof alerts === 'function') {
+                alerts("Contrat introuvable pour ce paiement.");
+            }
+            return;
+        }
+
+        const paymentDateVal = $form.find('input[name="paymentDate"]').val();
+        const requestPayment = {
+            amount: rawAmount,
+            paymentMode: $form.find('select[name="paymentMode"]').val(),
+            contractId: currentPaymentContractId
+        };
+        if (paymentDateVal) {
+            requestPayment.paymentDate = paymentDateVal;
+        }
+
+        const $submitBtn = $('#add-form #submitBtn');
+        const $cancelBtn = $('#add-form #cancelBtn');
+
+        $.ajax({
+            url: '/api/payments/create',
+            type: 'POST',
+            contentType: 'application/json',
+            headers: getCsrfHeaders(),
+            data: JSON.stringify(requestPayment),
+            beforeSend: function () {
+                $submitBtn.prop('disabled', true).html(`
+                    <span class="spinner-border spinner-border-sm" role="status" aria-hidden="true"></span>
+                    Enregistrement...
+                `);
+                $cancelBtn.prop('disabled', true);
+            },
+            success: function (response) {
+                $submitBtn.prop('disabled', false).text('Enregistrer');
+                $cancelBtn.prop('disabled', false);
+
+                if (response.status === 201 || response.status === 200) {
+                    $form[0].reset();
+                    $form.removeClass('was-validated');
+                    $form.find('input, select').each(function () {
+                        this.setCustomValidity('');
+                    });
+                    const today = new Date().toISOString().split('T')[0];
+                    $form.find('input[name="paymentDate"]').val(today);
+
+                    loadPaymentsForContract(currentPaymentContractId);
+
+                    if (typeof alerts === 'function') {
+                        alerts("Le paiement a été enregistré avec succès !", 'alert-success', 'bi-check-circle', 1500);
+                    }
+                } else if (typeof alerts === 'function') {
+                    alerts(response.message || "Impossible d'enregistrer le paiement.");
+                }
+            },
+            error: function (xhr, status, error) {
+                $submitBtn.prop('disabled', false).text('Enregistrer');
+                $cancelBtn.prop('disabled', false);
+                const serverMessage = xhr.responseJSON?.message || "Une erreur est survenue lors de l'enregistrement du paiement.";
+                if (typeof alerts === 'function') {
+                    alerts(serverMessage);
+                }
+                console.error("Erreur paiement :", xhr.responseText || error);
+            }
+        });
     });
 </script>
