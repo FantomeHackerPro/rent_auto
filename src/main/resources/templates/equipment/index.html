@@ -52,8 +52,7 @@
                     {
                         data: null,
                         render: function(data, type, row) {
-                            let item1 = '<i class="bi bi-pencil-fill text-warning pr-5 pl-5 openUpdModal" sec:authorize="hasAnyRole(\'MANAGER\', \'AGENT\')" data-bs-toggle="modal" data-bs-target="#upd" data-id="'+row.id+'" id="open-update-modal" style="cursor: pointer; margin: 0 5px"></i>';
-                            return item1 + '' + item2;
+                            return '<i class="bi bi-pencil-fill text-warning pr-5 pl-5 openUpdModal" sec:authorize="hasAnyRole(\'MANAGER\', \'AGENT\')" data-bs-toggle="modal" data-bs-target="#upd" data-id="' + row.id + '" id="open-update-modal" style="cursor: pointer; margin: 0 5px"></i>';
                         }
                     },
                 ]
