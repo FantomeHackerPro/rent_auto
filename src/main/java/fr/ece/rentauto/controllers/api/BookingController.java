@@ -27,9 +27,9 @@ public class BookingController {
     private BookingService bookingService;
     private ContractService contractService;
 
-    @GetMapping
-    public ResponseMessage<List<BookingResponseDTO>> getBookings() {
-        List<BookingResponseDTO> bookings = BookingMapper.mapToBookingResponseList(bookingService.getBookings());
+    @GetMapping("/{agencyId}/agency")
+    public ResponseMessage<List<BookingResponseDTO>> getBookings(@PathVariable Long agencyId) throws AppException {
+        List<BookingResponseDTO> bookings = BookingMapper.mapToBookingResponseList(bookingService.getBookings(agencyId));
         int code = HttpStatus.NOT_FOUND.value();
         if (!bookings.isEmpty()) {
             code = HttpStatus.OK.value();

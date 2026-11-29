@@ -30,6 +30,8 @@
                         </div>
                     </div>
 
+                    <input type="hidden" th:value="${agencyId}" name="agencyId">
+
                     <div class="col-md-12 mt-3">
                         <div class="form-check">
                             <input class="form-check-input" type="checkbox" id="hasAccount">
@@ -71,6 +73,7 @@
             name: $addForm.find('input[name="name"]').val().trim(),
             email: $addForm.find('input[name="email"]').val().trim(),
             phone: $addForm.find('input[name="phone"]').val().trim(),
+            agencyId: $addForm.find('input[name="agencyId"]').val().trim(),
             hasAccount: $('#hasAccount').is(':checked'),
         };
 

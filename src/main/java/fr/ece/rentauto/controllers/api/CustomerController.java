@@ -20,9 +20,9 @@ public class CustomerController {
 
     private CustomerService customerService;
 
-    @GetMapping
-    public ResponseMessage<List<CustomerResponseDTO>> getAllCustomers() {
-        List<CustomerResponseDTO> customers = CustomerMapper.mapToCustomerResponseList(customerService.getCustomers());
+    @GetMapping("/{agencyId}/agency")
+    public ResponseMessage<List<CustomerResponseDTO>> getAllCustomers(@PathVariable Long agencyId) {
+        List<CustomerResponseDTO> customers = CustomerMapper.mapToCustomerResponseList(customerService.getCustomers(agencyId));
         int code = HttpStatus.NOT_FOUND.value();
         if (!customers.isEmpty()) {
             code = HttpStatus.OK.value();

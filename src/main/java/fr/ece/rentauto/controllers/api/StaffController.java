@@ -34,6 +34,21 @@ public class StaffController {
         return response;
     }
 
+    @GetMapping("/{agencyId}/agency")
+    public ResponseMessage<List<StaffResponseDTO>> getAllStaffs(@PathVariable Long agencyId) {
+        List<StaffResponseDTO> staffs = StaffMapper.mapToStaffResponseList(staffService.getAllStaff(agencyId));
+        int code = HttpStatus.NOT_FOUND.value();
+        if (!staffs.isEmpty()) {
+            code = HttpStatus.OK.value();
+        }
+        ResponseMessage<List<StaffResponseDTO>> response = new ResponseMessage<>();
+        response.setMessage("List of agencies");
+        response.setStatus(code);
+        response.setCode(code);
+        response.getData().add(staffs);
+        return response;
+    }
+
     @GetMapping("/{id}")
     public ResponseMessage<StaffResponseDTO> getStaff(@PathVariable Long id) throws AppException {
         StaffResponseDTO staff = StaffMapper.mapToStaffResponse(staffService.getStaff(id));

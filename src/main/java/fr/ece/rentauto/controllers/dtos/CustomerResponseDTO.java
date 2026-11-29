@@ -19,6 +19,8 @@ public class CustomerResponseDTO {
 
     private String phone;
 
+    private AgencyResponseDTO agency;
+
     private List<BookingResponseDTO> bookings;
 
 }

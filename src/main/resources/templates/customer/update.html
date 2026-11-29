@@ -30,6 +30,8 @@
                         </div>
                     </div>
 
+                    <input type="hidden" th:value="${agencyId}" name="agencyId">
+
                 </div>
             </div>
         </form>
@@ -74,7 +76,8 @@
         const request = {
             name: $udpForm.find('input[name="name"]').val().trim(),
             email: $udpForm.find('input[name="email"]').val().trim(),
-            phone: $udpForm.find('input[name="phone"]').val().trim()
+            phone: $udpForm.find('input[name="phone"]').val().trim(),
+            agencyId: $udpForm.find('input[name="agencyId"]').val().trim(),
         };
 
         $.ajax({

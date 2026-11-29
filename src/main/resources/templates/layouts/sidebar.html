@@ -46,8 +46,14 @@
             </a>
         </li><!-- End Equipment Nav -->
 
-        <li class="nav-item" sec:authorize="hasAnyRole('ADMIN', 'AGENT', 'MANAGER')">
+        <li class="nav-item" sec:authorize="hasAnyRole('AGENT', 'MANAGER')">
             <a class="nav-link collapsed" th:href="@{/staff}">
+                <i class="bi bi-people"></i><span>Personnels</span>
+            </a>
+        </li><!-- End AGENT Nav -->
+
+        <li class="nav-item" sec:authorize="hasRole('ADMIN')">
+            <a class="nav-link collapsed" th:href="@{/admin/staff}">
                 <i class="bi bi-people"></i><span>Personnels</span>
             </a>
         </li><!-- End AGENT Nav -->

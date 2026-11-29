@@ -8,6 +8,7 @@ import fr.ece.rentauto.domaines.entities.BookingEntity;
 import fr.ece.rentauto.controllers.dtos.BookingRequestDTO;
 import fr.ece.rentauto.domaines.entities.ContractEntity;
 import fr.ece.rentauto.domaines.entities.VehicleEntity;
+import fr.ece.rentauto.domaines.enumerations.VehicleStatus;
 import fr.ece.rentauto.domaines.mappers.BookingMapper;
 import fr.ece.rentauto.domaines.mappers.ContractMapper;
 import fr.ece.rentauto.repositories.BookingRepository;
@@ -43,6 +44,16 @@ public class BookingProvider implements BookingService {
     }
 
     @Override
+    public List<BookingEntity> getBookings(Long agencyId) {
+        return this.bookingRepository.findBookingByAgencyId(agencyId);
+    }
+
+    @Override
+    public List<BookingEntity> getBookingByCustomerId(Long customerId) {
+        return this.bookingRepository.findByCustomerId(customerId);
+    }
+
+    @Override
     public BookingEntity getBooking(Long id) throws AppException {
         return this.bookingRepository.findById(id).orElseThrow(() -> new AppException("Booking not found.", HttpStatus.NOT_FOUND.value()));
     }
@@ -53,6 +64,7 @@ public class BookingProvider implements BookingService {
 
         BookingEntity bookingToAdd = BookingMapper.mapToBookingToAdd(request);
         VehicleEntity vehicle = vehicleService.getVehicle(request.getVehicleId());
+        vehicle.setStatus(VehicleStatus.RENT);
         bookingToAdd.setCustomer(customerService.getCustomer(request.getCustomerId()));
         bookingToAdd.setVehicle(vehicle);
 

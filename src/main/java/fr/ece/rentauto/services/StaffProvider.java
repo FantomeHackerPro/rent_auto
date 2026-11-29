@@ -29,6 +29,11 @@ public class StaffProvider implements StaffService{
     }
 
     @Override
+    public List<StaffEntity> getAllStaff(Long agencyId) {
+        return this.staffRepository.findByAgencyId(agencyId);
+    }
+
+    @Override
     public StaffEntity getStaff(Long id) throws AppException {
         return this.staffRepository.findById(id).orElseThrow(() -> new AppException("Staff not found.", HttpStatus.NOT_FOUND.value()));
     }

@@ -27,8 +27,18 @@ public class VehicleProvider implements VehicleService {
     }
 
     @Override
+    public List<VehicleEntity> getVehicles(Long agencyId) {
+        return this.vehicleRepository.findByAgencyId(agencyId);
+    }
+
+    @Override
     public List<VehicleEntity> getVehicles(VehicleStatus status) {
         return vehicleRepository.findAllByStatus(status);
+    }
+
+    @Override
+    public List<VehicleEntity> getVehicles(Long agencyId, VehicleStatus status) {
+        return this.vehicleRepository.findAllByStatusAndAgencyId(status, agencyId);
     }
 
     @Override

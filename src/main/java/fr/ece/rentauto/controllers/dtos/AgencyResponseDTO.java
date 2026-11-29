@@ -25,6 +25,8 @@ public class AgencyResponseDTO {
 
     private List<StaffResponseDTO> staffs;
 
+    private List<CustomerResponseDTO> customers;
+
     private List<VehicleResponseDTO> vehicles;
 
 }

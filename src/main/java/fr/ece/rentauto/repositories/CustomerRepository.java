@@ -9,25 +9,24 @@ import java.time.LocalDateTime;
 import java.util.List;
 
 public interface CustomerRepository extends JpaRepository<CustomerEntity, Long> {
+    List<CustomerEntity> findByAgencyId(@Param("agencyId") Long agencyId);
 
     @Query("""
             SELECT COUNT(DISTINCT c.id)
             FROM CustomerEntity c
-            JOIN c.bookings b
-            JOIN b.vehicle v
-            WHERE v.agency.id = :agencyId
+            WHERE c.agency.id = :agencyId
               AND c.deletedAt IS NULL
-              AND b.deletedAt IS NULL
             """)
     long countDistinctByAgencyId(@Param("agencyId") Long agencyId);
 
     @Query("""
             SELECT CAST(c.createdAt AS date), COUNT(c.id)
             FROM CustomerEntity c
-            WHERE c.createdAt >= :startDateTime
+            WHERE c.agency.id = :agencyId
+              AND c.createdAt >= :startDateTime
               AND c.deletedAt IS NULL
             GROUP BY CAST(c.createdAt AS date)
             ORDER BY CAST(c.createdAt AS date) ASC
             """)
-    List<Object[]> countCreatedPerDaySince(@Param("startDateTime") LocalDateTime startDateTime);
+    List<Object[]> countCreatedPerDaySince(@Param("agencyId") Long agencyId, @Param("startDateTime") LocalDateTime startDateTime);
 }

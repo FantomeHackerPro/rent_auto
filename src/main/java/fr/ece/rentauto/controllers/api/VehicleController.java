@@ -20,9 +20,9 @@ public class VehicleController {
 
     private VehicleService vehicleService;
 
-    @GetMapping
-    public ResponseMessage<List<VehicleResponseDTO>> getVehicles() throws AppException {
-        List<VehicleResponseDTO> vehicles = VehicleMapper.mapToVehicleResponseList(vehicleService.getVehicles());
+    @GetMapping("/{agencyId}/agency")
+    public ResponseMessage<List<VehicleResponseDTO>> getVehicles(@PathVariable Long agencyId) throws AppException {
+        List<VehicleResponseDTO> vehicles = VehicleMapper.mapToVehicleResponseList(vehicleService.getVehicles(agencyId));
         int code = !vehicles.isEmpty() ? HttpStatus.OK.value() : HttpStatus.NOT_FOUND.value();
 
         ResponseMessage<List<VehicleResponseDTO>> response = new ResponseMessage<>();

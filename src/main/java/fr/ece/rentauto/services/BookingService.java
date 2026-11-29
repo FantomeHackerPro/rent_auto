@@ -11,6 +11,8 @@ import java.util.List;
 
 public interface BookingService {
     List<BookingEntity> getBookings();
+    List<BookingEntity> getBookings(Long agencyId);
+    List<BookingEntity> getBookingByCustomerId(Long customerId);
     BookingEntity getBooking(Long id) throws AppException;
     BookingEntity addBooking(BookingRequestDTO request) throws AppException;
     void updateBooking(Long id, BookingRequestDTO request) throws AppException;

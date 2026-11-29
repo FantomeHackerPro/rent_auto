@@ -35,6 +35,7 @@ public class CustomerMapper {
         response.setEmail(customer.getEmail());
         response.setName(customer.getName());
         response.setPhone(customer.getPhone());
+        response.setAgency(AgencyMapper.mapToAgencySummaryResponse(customer.getAgency()));
         response.setBookings(BookingMapper.mapToBookingResponseList(customer.getBookings()));
         return response;
     }
@@ -56,5 +57,12 @@ public class CustomerMapper {
             return new ArrayList<>();
         }
         return customerEntities.stream().map(CustomerMapper::mapToCustomerResponse).collect(Collectors.toList());
+    }
+
+    public static List<CustomerResponseDTO> mapToCustomerSummaryResponseList(List<CustomerEntity> customerEntities) {
+        if (customerEntities.isEmpty()) {
+            return new ArrayList<>();
+        }
+        return customerEntities.stream().map(CustomerMapper::mapToCustomerSummaryResponse).collect(Collectors.toList());
     }
 }

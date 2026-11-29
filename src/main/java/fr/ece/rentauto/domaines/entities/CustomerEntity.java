@@ -33,6 +33,9 @@ public class CustomerEntity {
     @OneToOne(mappedBy = "customer")
     private UserEntity user;
 
+    @ManyToOne(fetch = FetchType.LAZY)
+    private AgencyEntity agency;
+
     @OneToMany(mappedBy = "customer", fetch = FetchType.LAZY)
     private List<BookingEntity> bookings = new ArrayList<>();
 
