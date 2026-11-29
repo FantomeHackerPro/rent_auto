@@ -217,6 +217,17 @@
 
         // Contrôle obligatoire de l'estimation à l'étape 1
         if (currentStep === 1) {
+            const startInput = $currentStepEl.find('input[name="startDate"]')[0];
+            const endInput = $currentStepEl.find('input[name="endDate"]')[0];
+
+            if (startInput && endInput) {
+                if (startInput.value && endInput.value && new Date(endInput.value) < new Date(startInput.value)) {
+                    endInput.setCustomValidity('Date de fin antérieure à la date de début');
+                } else {
+                    endInput.setCustomValidity('');
+                }
+            }
+
             const priceVal = $addForm.find('input[name="price"]').val();
             if (!isEstimated || priceVal === '' || priceVal === null || isNaN(Number(priceVal))) {
                 showAlert('Veuillez cliquer sur <b>Estimer</b> pour calculer le montant avant de passer à l’étape suivante.');

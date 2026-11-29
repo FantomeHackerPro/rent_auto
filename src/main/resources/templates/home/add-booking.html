@@ -1,0 +1,525 @@
+<style>
+    /* Stepper 3 étapes */
+    .stepper-wrapper {
+        display: flex;
+        justify-content: space-between;
+        position: relative;
+        margin-bottom: 1.5rem;
+    }
+    .stepper-wrapper::before {
+        content: "";
+        position: absolute;
+        top: 20px;
+        left: 16%;
+        right: 16%;
+        height: 2px;
+        background-color: #dee2e6;
+        z-index: 0;
+    }
+    .stepper-item {
+        position: relative;
+        z-index: 1;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        flex: 1;
+        text-align: center;
+    }
+    .stepper-circle {
+        width: 40px;
+        height: 40px;
+        border-radius: 50%;
+        background-color: #fff;
+        border: 2px solid #dee2e6;
+        color: #6c757d;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-weight: 600;
+        margin-bottom: 0.4rem;
+        transition: all 0.25s ease;
+    }
+    .stepper-label {
+        font-size: 0.82rem;
+        font-weight: 500;
+        color: #6c757d;
+    }
+    .stepper-item.active .stepper-circle {
+        border-color: #0d6efd;
+        background-color: #0d6efd;
+        color: #fff;
+        box-shadow: 0 0 0 4px rgba(13, 110, 253, 0.15);
+    }
+    .stepper-item.active .stepper-label {
+        color: #0d6efd;
+        font-weight: 600;
+    }
+    .stepper-item.completed .stepper-circle {
+        border-color: #198754;
+        background-color: #198754;
+        color: #fff;
+    }
+    .stepper-item.completed .stepper-label {
+        color: #198754;
+    }
+    .form-step {
+        display: none;
+    }
+    .form-step.active {
+        display: block;
+    }
+</style>
+
+<div class="modal-content" th:fragment="addModal" xmlns:th="http://www.thymeleaf.org">
+    <div class="modal-header text-black bg-light">
+        <h5 class="modal-title" th:text="${addModalTitle}">Title</h5>
+    </div>
+    <div class="modal-body">
+
+        <div class="stepper-wrapper" id="bookingStepper">
+            <div class="stepper-item active" data-step="1">
+                <div class="stepper-circle">1</div>
+                <div class="stepper-label">Info réservation</div>
+            </div>
+            <div class="stepper-item" data-step="2" th:if="${customer == null}">
+                <div class="stepper-circle">2</div>
+                <div class="stepper-label">Info client</div>
+            </div>
+            <div class="stepper-item" data-step="3">
+                <div class="stepper-circle" th:text="${customer != null ? '2' : '3'}">3</div>
+                <div class="stepper-label">Info paiement</div>
+            </div>
+        </div>
+
+        <form id="add-form" class="needs-validation" novalidate>
+            <div class="container">
+                <!-- ÉTAPE 1 : Formulaire de réservation -->
+                <div th:replace="~{booking/form1 :: form1}"></div>
+
+                <!-- ÉTAPE 2 : Formulaire des infos du client (uniquement si pas de customer connecté) -->
+                <div th:if="${customer == null}" th:replace="~{booking/form2 :: form2}"></div>
+
+                <!-- ÉTAPE 3 : Formulaire du paiement -->
+                <div th:replace="~{booking/form3 :: form3}"></div>
+            </div>
+        </form>
+    </div>
+
+    <div class="modal-footer bg-light d-flex justify-content-between">
+        <div>
+            <button class="btn btn-outline-secondary" data-bs-dismiss="modal" id="cancelBookingBtn" type="button">
+                Annuler
+            </button>
+            <button class="btn btn-secondary d-none" id="prevStepBtn" type="button">
+                <i class="bi bi-arrow-left me-1"></i> Précédent
+            </button>
+        </div>
+
+        <div>
+            <button class="btn btn-primary" id="nextStepBtn" type="button">
+                Suivant <i class="bi bi-arrow-right ms-1"></i>
+            </button>
+            <button class="btn btn-success d-none" id="submitBtn" type="button">
+                <i class="bi bi-check-circle me-1"></i> Confirmer la réservation
+            </button>
+        </div>
+    </div>
+</div>
+
+<script th:inline="javascript">
+    const initialCustomerId = /*[[${customer?.id}]]*/ null;
+    const hasExistingCustomer = initialCustomerId !== null && initialCustomerId !== undefined;
+
+    let currentStep = 1;
+    const totalSteps = 3;
+    let vehicleId;
+    let customerId = initialCustomerId;
+    let contractId;
+    let isEstimated = false;
+
+    const csrfToken = $('meta[name="_csrf"]').attr('content');
+    const csrfHeader = $('meta[name="_csrf_header"]').attr('content');
+
+    function syncStep2FieldsState() {
+        const $step2 = $('.form-step[data-step="2"]');
+        if ($step2.length) {
+            $step2.find('input, select, textarea').prop('disabled', hasExistingCustomer);
+        }
+    }
+
+    function getNextStep(step) {
+        if (step === 1 && hasExistingCustomer) {
+            return 3;
+        }
+        return Math.min(step + 1, totalSteps);
+    }
+
+    function getPrevStep(step) {
+        if (step === 3 && hasExistingCustomer) {
+            return 1;
+        }
+        return Math.max(step - 1, 1);
+    }
+
+    function updateStepUI() {
+        syncStep2FieldsState();
+
+        $('.form-step').removeClass('active');
+        $(`.form-step[data-step="${currentStep}"]`).addClass('active');
+
+        $('.stepper-item').each(function () {
+            const stepNum = parseInt($(this).data('step'), 10);
+            $(this).removeClass('active completed');
+            if (stepNum < currentStep) {
+                $(this).addClass('completed');
+            } else if (stepNum === currentStep) {
+                $(this).addClass('active');
+            }
+        });
+
+        const form = document.getElementById('add-form');
+        if (form) {
+            $(form).removeClass('was-validated');
+        }
+
+        $('#prevStepBtn').toggleClass('d-none', currentStep === 1);
+        $('#nextStepBtn').toggleClass('d-none', currentStep === totalSteps);
+        $('#submitBtn').toggleClass('d-none', currentStep !== totalSteps);
+    }
+
+    function validateCurrentStep() {
+        const form = document.getElementById('add-form');
+        if (!form) {
+            console.error('Form add-form not found in the DOM.');
+            return false;
+        }
+
+        const $addForm = $(form);
+        const $currentStepEl = $addForm.find(`.form-step[data-step="${currentStep}"]`);
+
+        // Contrôle de cohérence des dates à l'étape 1
+        if (currentStep === 1) {
+            const startInput = $currentStepEl.find('input[name="startDate"]')[0];
+            const endInput = $currentStepEl.find('input[name="endDate"]')[0];
+
+            if (startInput && endInput) {
+                if (startInput.value && endInput.value && new Date(endInput.value) < new Date(startInput.value)) {
+                    endInput.setCustomValidity('Date de fin antérieure à la date de début');
+                } else {
+                    endInput.setCustomValidity('');
+                }
+            }
+
+            const priceVal = $addForm.find('input[name="price"]').val();
+            if (!isEstimated || priceVal === '' || priceVal === null || isNaN(Number(priceVal))) {
+                showAlert('Veuillez cliquer sur <b>Estimer</b> pour calculer le montant avant de passer à l’étape suivante.');
+                return false;
+            }
+        }
+
+        // Vérifie uniquement les champs actifs et non désactivés de l'étape courante
+        let isStepValid = true;
+        $currentStepEl.find('input, select, textarea').each(function () {
+            if (!this.disabled && !this.checkValidity()) {
+                isStepValid = false;
+            }
+        });
+
+        $currentStepEl.addClass('was-validated');
+
+        if (!isStepValid) {
+            if (typeof alerts === 'function') {
+                alerts('Veuillez remplir tous les champs de saisie ayant des (<b class="text-danger">*</b>)');
+            }
+            return false;
+        }
+
+        return true;
+    }
+
+    $('#nextStepBtn').on('click', function () {
+        if (!validateCurrentStep()) {
+            return;
+        }
+        if (currentStep < totalSteps) {
+            currentStep = getNextStep(currentStep);
+            updateStepUI();
+        }
+    });
+
+    $('#prevStepBtn').on('click', function () {
+        if (currentStep > 1) {
+            currentStep = getPrevStep(currentStep);
+            updateStepUI();
+        }
+    });
+
+    function resetEstimation() {
+        isEstimated = false;
+        $('#add-form').find('input[name="price"]').val('');
+        $('#add-form').find('#paymentAmountDisplay').text('-- €');
+    }
+
+    function showAlert(message) {
+        if (typeof alerts === 'function') {
+            alerts(message);
+        } else {
+            alert(message.replace(/<[^>]*>/g, ''));
+        }
+    }
+
+    $(document).on('change', '#add select[name="vehicleId"]', function (e) {
+        e.preventDefault();
+        vehicleId = $(this).val();
+    });
+
+    $(document).on('click', '#add-form #estimationBtn, #estimationBtn', function (e) {
+        e.preventDefault();
+
+        const form = document.getElementById('add-form');
+        if (!form) {
+            console.error('Form add-form not found in the DOM.');
+            return;
+        }
+
+        const $addForm = $(form);
+        const currentVehicleId = selectedVehicleId || $addForm.find('select[name="vehicleId"]').val();
+        const startDate = $addForm.find('input[name="startDate"]').val();
+        const endDate = $addForm.find('input[name="endDate"]').val();
+
+        if (!currentVehicleId || !startDate || !endDate) {
+            $addForm.addClass('was-validated');
+            showAlert('Veuillez sélectionner un véhicule ainsi que les dates de début et de fin avant d’estimer.');
+            return;
+        }
+
+        if (new Date(endDate) < new Date(startDate)) {
+            showAlert('La date de fin ne peut pas être antérieure à la date de début.');
+            return;
+        }
+
+        const vehiclesData = /*[[${vehicles}]]*/ [];
+        const vehicle = vehiclesData.find(item => Number(item.id) === Number(currentVehicleId));
+
+        if (!vehicle) {
+            showAlert('Véhicule introuvable pour l’estimation.');
+            return;
+        }
+
+        const amount = vehicle.dailyRate;
+        $addForm.find('#paymentAmountDisplay').text(amount + ' €');
+
+        const request = {
+            startDate: startDate,
+            endDate: endDate,
+            amount: amount
+        };
+
+        const csrfHeaders = (typeof csrfToken !== 'undefined' && typeof csrfHeader !== 'undefined' && csrfToken && csrfHeader)
+            ? { [csrfHeader]: csrfToken }
+            : {};
+
+        $.ajax({
+            url: '/api/bookings/estimation',
+            type: 'POST',
+            contentType: 'application/json',
+            headers: csrfHeaders,
+            data: JSON.stringify(request),
+            beforeSend: function () {
+                $addForm.find('#estimationBtn').prop('disabled', true).html(`
+                    <span class="spinner-border spinner-border-sm" role="status" aria-hidden="true"></span>
+                    Estimation...
+                `);
+            },
+            success: function (response) {
+                const estimatedPrice = Array.isArray(response?.data) ? response.data[0] : response?.data;
+                if (estimatedPrice === undefined || estimatedPrice === null) {
+                    isEstimated = false;
+                    showAlert('Réponse d’estimation invalide.');
+                } else {
+                    isEstimated = true;
+                    $addForm.find('input[name="price"]').val(estimatedPrice);
+                    $addForm.find('#paymentAmountDisplay').text(estimatedPrice + ' €');
+                }
+                $addForm.find('#estimationBtn').prop('disabled', false).text('Estimer');
+            },
+            error: function (xhr, status, error) {
+                isEstimated = false;
+                const serverMessage = xhr.responseJSON?.message || "Une erreur est survenue lors de l'estimation.";
+                showAlert(serverMessage);
+                console.error("Erreur lors de l'estimation :", xhr.responseText || error);
+                $addForm.find('#estimationBtn').prop('disabled', false).text('Estimer');
+            }
+        });
+    });
+
+    $('#add').on('show.bs.modal', function (event) {
+        const button = $(event.relatedTarget);
+        vehicleId = button.data('id');
+        selectedVehicleId = vehicleId;
+        customerId = initialCustomerId;
+
+        const form = document.getElementById('add-form');
+        if (form) {
+            form.reset();
+        }
+        $('.form-step').removeClass('was-validated');
+        if (typeof resetEstimation === 'function') {
+            resetEstimation();
+        }
+        if (typeof stepIndex !== 'undefined') {
+            stepIndex = 0;
+        }
+        currentStep = 1;
+        updateStepUI();
+    });
+
+    $(document).on('click', '#add #submitBtn', function (e) {
+        e.preventDefault();
+
+        if (!validateCurrentStep()) {
+            return;
+        }
+
+        if (customerId) {
+            addBooking();
+        } else {
+            addCustomer();
+        }
+    });
+
+    function getAddForm() {
+        const $form = $('#add #add-form');
+        if (!$form.length) {
+            console.error('Formulaire #add-form introuvable dans #add');
+            return null;
+        }
+        return $form;
+    }
+
+    function getTrimmedField($form, selector) {
+        const val = $form.find(selector).val();
+        return typeof val === 'string' ? val.trim() : '';
+    }
+
+    function setModalSubmitting(isSubmitting) {
+        $('#prevStepBtn, #cancelBtn, #cancelBookingBtn, #submitBtn').prop('disabled', isSubmitting);
+        if (isSubmitting) {
+            $('#submitBtn').html(`
+                <span class="spinner-border spinner-border-sm" role="status" aria-hidden="true"></span>
+                Traitement...
+            `);
+        } else {
+            $('#submitBtn').html('<i class="bi bi-check-circle me-1"></i> Confirmer la réservation');
+        }
+    }
+
+    function addCustomer() {
+        const $form = getAddForm();
+        if (!$form) return;
+
+        const requestCustomer = {
+            name: getTrimmedField($form, '[name="name"]'),
+            email: getTrimmedField($form, '[name="email"]'),
+            phone: getTrimmedField($form, '[name="phone"]'),
+            hasAccount: true,
+        };
+
+        $.ajax({
+            url: '/api/customers/create',
+            type: 'POST',
+            contentType: 'application/json',
+            data: JSON.stringify(requestCustomer),
+            headers: csrfToken && csrfHeader ? { [csrfHeader]: csrfToken } : {},
+            beforeSend: function () {
+                setModalSubmitting(true);
+            },
+            success: function (response) {
+                if (response.status === 201) {
+                    customerId = response.data[0].id;
+                    addBooking();
+                } else {
+                    setModalSubmitting(false);
+                }
+            },
+            error: function (xhr, status, error) {
+                console.error("Erreur création client :", xhr.responseText || error);
+                setModalSubmitting(false);
+            }
+        });
+    }
+
+    function addPayment() {
+        const $form = getAddForm();
+        if (!$form) return;
+
+        const requestPayment = {
+            amount: getTrimmedField($form, 'input[name="amount"]'),
+            paymentDate: getTrimmedField($form, 'input[name="paymentDate"]'),
+            paymentMode: getTrimmedField($form, 'select[name="paymentMode"]'),
+            contractId: contractId,
+        };
+
+        $.ajax({
+            url: '/api/payments/create',
+            type: 'POST',
+            contentType: 'application/json',
+            data: JSON.stringify(requestPayment),
+            headers: csrfToken && csrfHeader ? { [csrfHeader]: csrfToken } : {},
+            beforeSend: function () {
+                setModalSubmitting(true);
+            },
+            success: function (response) {
+                if (response.status === 201) {
+                    if (typeof alerts === 'function') {
+                        alerts("La réservation a été créée avec succès !", 'alert-success', 'bi-check-circle', 1200);
+                    }
+                    setTimeout(function () {
+                        location.reload();
+                    }, 1200);
+                } else {
+                    setModalSubmitting(false);
+                }
+            },
+            error: function (xhr, status, error) {
+                console.error("Erreur paiement :", xhr.responseText || error);
+                setModalSubmitting(false);
+            }
+        });
+    }
+
+    function addBooking() {
+        const $form = getAddForm();
+        if (!$form) return;
+
+        const requestBooking = {
+            startDate: $form.find('input[name="startDate"]').val(),
+            endDate: $form.find('input[name="endDate"]').val(),
+            customerId: customerId,
+            vehicleId: vehicleId,
+        };
+
+        $.ajax({
+            url: '/api/bookings/create',
+            type: 'POST',
+            contentType: 'application/json',
+            data: JSON.stringify(requestBooking),
+            headers: csrfToken && csrfHeader ? { [csrfHeader]: csrfToken } : {},
+            beforeSend: function () {
+                setModalSubmitting(true);
+            },
+            success: function (response) {
+                if (response.status === 201) {
+                    contractId = response.data[0].id;
+                    addPayment();
+                } else {
+                    setModalSubmitting(false);
+                }
+            },
+            error: function (xhr, status, error) {
+                console.error("Erreur réservation :", xhr.responseText || error);
+                setModalSubmitting(false);
+            }
+        });
+    }
+</script>

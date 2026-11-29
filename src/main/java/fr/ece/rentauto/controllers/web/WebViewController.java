@@ -1,9 +1,6 @@
 package fr.ece.rentauto.controllers.web;
 
-import fr.ece.rentauto.controllers.dtos.AgencyResponseDTO;
-import fr.ece.rentauto.controllers.dtos.BookingResponseDTO;
-import fr.ece.rentauto.controllers.dtos.CustomerResponseDTO;
-import fr.ece.rentauto.controllers.dtos.StaffResponseDTO;
+import fr.ece.rentauto.controllers.dtos.*;
 import fr.ece.rentauto.domaines.entities.CustomUserDetails;
 import fr.ece.rentauto.domaines.enumerations.*;
 import fr.ece.rentauto.domaines.mappers.*;
@@ -72,12 +69,16 @@ public class WebViewController {
     }
 
     @GetMapping("/booking")
-    public String booking (Model model) {
+    public String booking (@AuthenticationPrincipal CustomUserDetails userDetails, Model model) {
+        StaffResponseDTO staff = (userDetails != null) ? userDetails.getStaff() : null;
+        AgencyResponseDTO agency = (staff != null) ? staff.getAgency() : null;
+        Long agencyId = agency != null ? agency.getId() : null;
+
         model.addAttribute("pageTitle", "Gestion des réservations - Rent Car");
         model.addAttribute("sectionTitle", "Réservations");
-        model.addAttribute("data", BookingMapper.mapToBookingResponseList(bookingService.getBookings()));
-        model.addAttribute("vehicles", VehicleMapper.mapToVehicleResponseList(vehicleService.getVehicles(VehicleStatus.AVAILABLE)));
-        model.addAttribute("customers", CustomerMapper.mapToCustomerResponseList(customerService.getCustomers()));
+        model.addAttribute("data", BookingMapper.mapToBookingResponseList(bookingService.getBookings(agencyId)));
+        model.addAttribute("vehicles", VehicleMapper.mapToVehicleResponseList(vehicleService.getVehicles(agencyId, VehicleStatus.AVAILABLE)));
+        model.addAttribute("customers", CustomerMapper.mapToCustomerResponseList(customerService.getCustomers(agencyId)));
         model.addAttribute("paymentModes", PaymentMode.values());
         model.addAttribute("sectionGroupTitle", "");
         model.addAttribute("content", "booking/index");
@@ -98,7 +99,8 @@ public class WebViewController {
     @GetMapping("/customer/booking")
     public String bookingCustomer (@AuthenticationPrincipal CustomUserDetails userDetails, Model model) {
         CustomerResponseDTO customer = (userDetails != null) ? userDetails.getCustomer() : null;
-        List<BookingResponseDTO> bookings = customer != null ? customer.getBookings() : new ArrayList<>();
+        Long customerId =  customer != null ? customer.getId() : null;
+        List<BookingResponseDTO> bookings = customer != null ? BookingMapper.mapToBookingResponseList(this.bookingService.getBookingByCustomerId(customerId)) : new ArrayList<>();
         model.addAttribute("pageTitle", "Gestion des réservations - Rent Car");
         model.addAttribute("sectionTitle", "Réservations");
         model.addAttribute("data", bookings);
@@ -122,10 +124,14 @@ public class WebViewController {
     }
 
     @GetMapping("/customer")
-    public String customer (Model model) {
+    public String customer (@AuthenticationPrincipal CustomUserDetails userDetails, Model model) {
+        StaffResponseDTO staff = (userDetails != null) ? userDetails.getStaff() : null;
+        AgencyResponseDTO agency = (staff != null) ? staff.getAgency() : null;
+        Long agencyId = (agency != null) ? agency.getId() : null;
         model.addAttribute("pageTitle", "Gestion des clients - Rent Car");
         model.addAttribute("sectionTitle", "Clients");
-        model.addAttribute("data", CustomerMapper.mapToCustomerResponseList(customerService.getCustomers()));
+        model.addAttribute("data", CustomerMapper.mapToCustomerResponseList(customerService.getCustomers(agencyId)));
+        model.addAttribute("agencyId", agencyId);
         model.addAttribute("sectionGroupTitle", "");
         model.addAttribute("content", "customer/index");
         model.addAttribute("listTitle", "Liste des clients");
@@ -181,7 +187,7 @@ public class WebViewController {
         List<String> chartDates = bookingService.getLastNDaysLabels(7, agencyId);
         List<Long> bookingsSeries = bookingService.getDailyCounts(7, agencyId);
         List<BigDecimal> paymentsSeries = paymentService.getDailyTotals(7, agencyId);
-        List<Long> customersSeries = customerService.getDailyCounts(7);
+        List<Long> customersSeries = customerService.getDailyCounts(agencyId, 7);
 
         // Dernières réservations (ex: 5 plus récentes)
         List<BookingResponseDTO> recentBookings = bookingService.findRecentBooking(agencyId, 5);
@@ -219,7 +225,7 @@ public class WebViewController {
         List<String> chartDates = bookingService.getLastNDaysLabels(7, agencyId);
         List<Long> bookingsSeries = bookingService.getDailyCounts(7, agencyId);
         List<BigDecimal> paymentsSeries = paymentService.getDailyTotals(7, agencyId);
-        List<Long> customersSeries = customerService.getDailyCounts(7);
+        List<Long> customersSeries = customerService.getDailyCounts(agencyId, 7);
 
         // Dernières réservations (ex: 5 plus récentes)
         List<BookingResponseDTO> recentBookings = bookingService.findRecentBooking(agencyId, 5);
@@ -244,13 +250,21 @@ public class WebViewController {
     }
 
     @GetMapping("/home")
-    public String home (Model model) {
+    public String home (@AuthenticationPrincipal CustomUserDetails userDetails, Model model) {
+        CustomerResponseDTO customer = (userDetails != null) ? userDetails.getCustomer() : null;
+        AgencyResponseDTO agency = (customer != null) ? customer.getAgency() : null;
+        Long agencyId = (agency != null) ? agency.getId() : null;
+
+        List<VehicleResponseDTO> vehicles = agencyId == null ? VehicleMapper.mapToVehicleResponseList(this.vehicleService.getVehicles(VehicleStatus.AVAILABLE))
+                                                             : VehicleMapper.mapToVehicleResponseList(this.vehicleService.getVehicles(agencyId, VehicleStatus.AVAILABLE));
+
         model.addAttribute("pageTitle", "Acceuil - Rent Auto");
         model.addAttribute("sectionTitle", "");
-        model.addAttribute("vehicles", VehicleMapper.mapToVehicleResponseList(this.vehicleService.getVehicles(VehicleStatus.AVAILABLE)));
+        model.addAttribute("vehicles", vehicles);
+        model.addAttribute("customer", customer);
         model.addAttribute("sectionGroupTitle", "");
         model.addAttribute("content", "home/index");
-        model.addAttribute("addModal", "booking/form");
+        model.addAttribute("addModal", "home/add-booking");
         model.addAttribute("addModalTitle", "Enregistrement d'une réservation");
         model.addAttribute("paymentModes", PaymentMode.values());
 
@@ -292,7 +306,29 @@ public class WebViewController {
     }
 
     @GetMapping("/staff")
-    public String staff (Model model) {
+    public String staff (@AuthenticationPrincipal CustomUserDetails userDetails, Model model) {
+        StaffResponseDTO staff = (userDetails != null) ? userDetails.getStaff() : null;
+        AgencyResponseDTO agency = (staff != null) ? staff.getAgency() : null;
+        Long agencyId = (agency != null) ? agency.getId() : null;
+
+        model.addAttribute("pageTitle", "Gestion du personnel - Rent Auto");
+        model.addAttribute("sectionTitle", "Personnel");
+        model.addAttribute("data", StaffMapper.mapToStaffResponseList(this.staffService.getAllStaff(agencyId)));
+        model.addAttribute("agencyId", agencyId);
+        model.addAttribute("roles", StaffRole.values());
+        model.addAttribute("sectionGroupTitle", "");
+        model.addAttribute("content", "staff/index");
+        model.addAttribute("listTitle", "Liste du personnel");
+        model.addAttribute("addModal", "staff/add");
+        model.addAttribute("addModalTitle", "Enregistrement d'un personnel");
+        model.addAttribute("updateModal", "staff/update");
+        model.addAttribute("updateModalTitle", "Edition d'un personnel");
+
+        return "layouts/main";
+    }
+
+    @GetMapping("/admin/staff")
+    public String staff2 (Model model) {
         model.addAttribute("pageTitle", "Gestion du personnel - Rent Auto");
         model.addAttribute("sectionTitle", "Personnel");
         model.addAttribute("data", StaffMapper.mapToStaffResponseList(this.staffService.getAllStaff()));
@@ -329,11 +365,15 @@ public class WebViewController {
     }
 
     @GetMapping("/vehicle")
-    public String vehicle (Model model) {
+    public String vehicle (@AuthenticationPrincipal CustomUserDetails userDetails, Model model) {
+        StaffResponseDTO staff = (userDetails != null) ? userDetails.getStaff() : null;
+        AgencyResponseDTO agency = (staff != null) ? staff.getAgency() : null;
+        Long agencyId = agency != null ? agency.getId() : null;
+
         model.addAttribute("pageTitle", "Gestion des véhicules - Rent Auto");
         model.addAttribute("sectionTitle", "Véhicules");
-        model.addAttribute("data", VehicleMapper.mapToVehicleResponseList(this.vehicleService.getVehicles()));
-        model.addAttribute("agencies", AgencyMapper.mapToAgencyResponseList(this.agencyService.getAgencies()));
+        model.addAttribute("data", VehicleMapper.mapToVehicleResponseList(this.vehicleService.getVehicles(agencyId)));
+        model.addAttribute("agencyId", agencyId);
         model.addAttribute("equipments", EquipmentMapper.mapToEquipmentToResponseList(this.equipmentService.getEquipments()));
         model.addAttribute("vehicleCategories", VehicleCategory.values());
         model.addAttribute("sectionGroupTitle", "");

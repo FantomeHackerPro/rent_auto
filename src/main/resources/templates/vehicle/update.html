@@ -44,19 +44,7 @@
                         </div>
                     </div>
 
-                    <div class="col-md-6">
-                        <div class="form-floating">
-                            <select class="form-select" id="updAgency" name="agencyId" required>
-                                <option></option>
-                                <option th:each="ag : ${agencies}"
-                                        th:value="${ag.id}"
-                                        th:text="${ag.name}">
-                                </option>
-                            </select>
-                            <label for="updAgency">Agence <i class="text-danger">*</i></label>
-                            <div class="invalid-feedback">Veuillez sélectionner une Agence.</div>
-                        </div>
-                    </div>
+                    <input type="hidden" th:value="${agencyId}" name="agencyId">
 
                     <div class="col-md-6">
                         <div class="form-floating">
@@ -87,7 +75,7 @@
                         </div>
                     </div>
 
-                    <div class="col-12">
+                    <div class="col-md-12">
                         <label for="updImage" class="form-label">Photo du véhicule (laisser vide pour conserver l'actuelle)</label>
                         <div class="mb-2">
                             <img id="updImagePreview" th:src="@{/assets/img/logo.png}" alt="Aperçu véhicule"
@@ -172,7 +160,7 @@
                 alerts('Véhicule mis à jour avec succès !', 'alert-success', 'bi-check-circle');
                 setTimeout(function() {
                     location.reload(true);
-                }, 4000);
+                }, 1200);
             },
             error: function(xhr, status, error) {
                 alerts("Une erreur est survenue lors de l'enregistrement.");

@@ -42,6 +42,9 @@ public class AgencyEntity {
     @OneToMany(mappedBy = "agency", fetch = FetchType.LAZY)
     private List<StaffEntity> staffs = new ArrayList<>();
 
+    @OneToMany(mappedBy = "agency", fetch = FetchType.LAZY)
+    private List<CustomerEntity> customers = new ArrayList<>();
+
     @Column(name = "created_at")
     private LocalDateTime createdAt;
 

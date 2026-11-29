@@ -9,7 +9,9 @@ import java.util.List;
 
 public interface VehicleService {
     List<VehicleEntity> getVehicles();
+    List<VehicleEntity> getVehicles(Long agencyId);
     List<VehicleEntity> getVehicles(VehicleStatus status);
+    List<VehicleEntity> getVehicles(Long agencyId, VehicleStatus status);
     VehicleEntity getVehicle(Long id) throws AppException;
     void addVehicle(VehicleRequestDTO request) throws AppException;
     void updateVehicle(Long id, VehicleRequestDTO request) throws AppException;

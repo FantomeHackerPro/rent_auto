@@ -2,6 +2,7 @@ package fr.ece.rentauto.services;
 
 import fr.ece.rentauto.configs.AppException;
 import fr.ece.rentauto.controllers.dtos.UserRequestDTO;
+import fr.ece.rentauto.domaines.entities.AgencyEntity;
 import fr.ece.rentauto.domaines.entities.CustomerEntity;
 import fr.ece.rentauto.controllers.dtos.CustomerRequestDTO;
 import fr.ece.rentauto.domaines.enumerations.UserRole;
@@ -24,10 +25,16 @@ public class CustomerProvider implements CustomerService{
 
     private CustomerRepository customerRepository;
     private UserService userService;
+    private AgencyService agencyService;
 
     @Override
     public List<CustomerEntity> getCustomers() {
         return customerRepository.findAll();
+    }
+
+    @Override
+    public List<CustomerEntity> getCustomers(Long agencyId) {
+        return this.customerRepository.findByAgencyId(agencyId);
     }
 
     @Override
@@ -38,7 +45,20 @@ public class CustomerProvider implements CustomerService{
     @Transactional
     @Override
     public CustomerEntity addCustomer(CustomerRequestDTO request) throws AppException {
-        return customerRepository.save(CustomerMapper.mapToCustomerToAdd(request));
+        AgencyEntity agency = this.agencyService.getAgency(request.getAgencyId());
+        CustomerEntity customer = customerRepository.save(CustomerMapper.mapToCustomerToAdd(request));
+        customer.setAgency(agency);
+
+        if (request.isHasAccount()) {
+            UserRequestDTO userRequest = new UserRequestDTO();
+            userRequest.setCustomerId(customer.getId());
+            userRequest.setLogin(customer.getEmail());
+            userRequest.setUsername(customer.getName());
+            userRequest.setRole(UserRole.CUSTOMER);
+
+            userService.addUser(userRequest);
+        }
+        return customer;
     }
 
     @Transactional
@@ -59,9 +79,9 @@ public class CustomerProvider implements CustomerService{
     }
 
     @Override
-    public List<Long> getDailyCounts(int days) {
+    public List<Long> getDailyCounts(Long agencyId, int days) {
         LocalDate startDate = LocalDate.now().minusDays(days - 1L);
-        List<Object[]> rows = customerRepository.countCreatedPerDaySince(startDate.atStartOfDay());
+        List<Object[]> rows = customerRepository.countCreatedPerDaySince(agencyId, startDate.atStartOfDay());
 
         Map<LocalDate, Long> countsByDay = rows.stream()
                 .collect(Collectors.toMap(

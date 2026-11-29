@@ -44,32 +44,7 @@
                         </div>
                     </div>
 
-                    <div class="col-md-6">
-                        <div class="form-floating">
-                            <select class="form-select" id="addAgency" name="agencyId" required>
-                                <option></option>
-                                <option th:each="ag : ${agencies}"
-                                        th:value="${ag.id}"
-                                        th:text="${ag.name}">
-                                </option>
-                            </select>
-                            <label for="addAgency">Agence <i class="text-danger">*</i></label>
-                            <div class="invalid-feedback">Veuillez sélectionner une Agence.</div>
-                        </div>
-                    </div>
-
-                    <div class="col-md-6">
-                        <div class="form-floating">
-                            <select class="form-select" id="addEquipment" name="equipmentIds" multiple="multiple">
-                                <option th:each="e : ${equipments}"
-                                        th:value="${e.id}"
-                                        th:text="${e.label}">
-                                </option>
-                            </select>
-                            <label for="addEquipment">Equipement</label>
-                            <div class="invalid-feedback">Veuillez sélectionner un équipement.</div>
-                        </div>
-                    </div>
+                    <input type="hidden" th:value="${agencyId}" name="agencyId">
 
                     <div class="col-md-6">
                         <div class="form-floating">
@@ -87,7 +62,7 @@
                         </div>
                     </div>
 
-                    <div class="col-12">
+                    <div class="col-md-12">
                         <label for="addImage" class="form-label">Photo du véhicule</label>
                         <input class="form-control" id="addImage" name="image" type="file" accept="image/*">
                     </div>
@@ -135,7 +110,7 @@
                 alerts('Véhicule enregistré avec succès !', 'alert-success', 'bi-check-circle');
                 setTimeout(function() {
                     location.reload(true);
-                }, 4000);
+                }, 1200);
             },
             error: function(xhr, status, error) {
                 alerts("Une erreur est survenue lors de l'enregistrement.");

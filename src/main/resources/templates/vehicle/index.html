@@ -150,7 +150,7 @@
                     {
                         data: null,
                         render: function(data, type, row) {
-                            let item1 = '<i class="bi bi-pencil-fill text-warning pr-5 pl-5 openUpdModal" sec:authorize="hasAnyRole(\'MANAGER\', \'AGENT\')" data-bs-toggle="modal" data-bs-target="#upd" data-id="'+row.id+'" style="cursor: pointer; margin: 0 5px"></i>';
+                            let item1 = row.status === "RENT" ? '' : '<i class="bi bi-pencil-fill text-warning pr-5 pl-5 openUpdModal" sec:authorize="hasAnyRole(\'MANAGER\', \'AGENT\')" data-bs-toggle="modal" data-bs-target="#upd" data-id="'+row.id+'" style="cursor: pointer; margin: 0 5px"></i>';
                             let item3 = row.status === "AVAILABLE" ? '<i class="bi bi-cone-striped text-primary pr-5 pl-5 maintenanceModal" sec:authorize="hasAnyRole(\'MANAGER\', \'AGENT\')" data-bs-toggle="modal" data-bs-target="#maintenance" data-id="'+row.id+'" style="cursor: pointer; margin: 0 5px"></i>' : '';
                             return item1 + ' ' + item3;
                         }

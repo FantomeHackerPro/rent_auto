@@ -1,0 +1,7 @@
+.git
+.gitignore
+target/
+build/
+.gradle/
+*.md
+monitoring/

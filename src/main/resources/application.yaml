@@ -2,28 +2,37 @@ spring:
   application:
     name: Rent Auto
 
-  springdoc:
-    paths-to-match: /api/**
-    packages-to-scan: com.innovatesolutions.rentauto
-
-  logging:
-    level:
-      org.springframework.security: DEBUG
-
   datasource:
-    url: jdbc:mysql://localhost:3306/rent_auto?useSSL=false&serverTimezone=UTC&allowPublicKeyRetrieval=true
-    username: root
-    password:
+    url: ${SPRING_DATASOURCE_URL:jdbc:mysql://localhost:3306/rent_auto?useSSL=false&serverTimezone=UTC&allowPublicKeyRetrieval=true}
+    username: ${SPRING_DATASOURCE_USERNAME:root}
+    password: ${SPRING_DATASOURCE_PASSWORD:}
     driver-class-name: com.mysql.cj.jdbc.Driver
 
   jpa:
     database-platform: org.hibernate.dialect.MySQLDialect
     hibernate:
-      ddl-auto: none  # Options courantes : create, create-drop, update, validate, none
-    show-sql: true        # Affiche les requêtes SQL dans la console (utile en développement)
+      ddl-auto: ${SPRING_JPA_HIBERNATE_DDL_AUTO:update}
+    show-sql: ${SPRING_JPA_SHOW_SQL:false}
     properties:
       hibernate:
-        format_sql: true  # Formate le SQL pour qu'il soit plus lisible dans les logs
+        format_sql: true
+
+springdoc:
+  paths-to-match: /api/**
+  packages-to-scan: fr.ece.rentauto
+
+logging:
+  level:
+    org.springframework.security: ${SECURITY_LOG_LEVEL:INFO}
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,prometheus
+  endpoint:
+    health:
+      show-details: when-authorized
 
 server:
-  port: 8080              # Port sur lequel votre application va démarrer
+  port: ${PORT:8080}

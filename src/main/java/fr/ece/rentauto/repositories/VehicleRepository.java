@@ -10,4 +10,8 @@ public interface VehicleRepository extends JpaRepository<VehicleEntity, Long> {
     List<VehicleEntity> findAllByStatus(VehicleStatus status);
 
     long countByAgencyId(Long agencyId);
+
+    List<VehicleEntity> findAllByStatusAndAgencyId(VehicleStatus status, Long agencyId);
+
+    List<VehicleEntity> findByAgencyId(Long agencyId);
 }

@@ -11,6 +11,15 @@ import java.time.LocalDateTime;
 import java.util.List;
 
 public interface BookingRepository extends JpaRepository<BookingEntity, Long> {
+    @Query("""
+            SELECT b
+            FROM BookingEntity b
+            JOIN b.vehicle v
+            WHERE v.agency.id = :agencyId
+            """)
+    List<BookingEntity> findBookingByAgencyId(
+            @Param("agencyId") Long agencyId
+    );
 
     @Query("""
             SELECT CAST(b.createdAt AS date), COUNT(b.id)
@@ -50,4 +59,6 @@ public interface BookingRepository extends JpaRepository<BookingEntity, Long> {
             ORDER BY b.createdAt DESC LIMIT :limit
             """)
     List<BookingEntity> findRecentBooking(Long agencyId, int limit);
+
+    List<BookingEntity> findByCustomerId(Long customerId);
 }

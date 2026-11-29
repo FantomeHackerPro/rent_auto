@@ -24,14 +24,16 @@
                 <a class="nav-link nav-profile d-flex align-items-center pe-0" href="#" data-bs-toggle="dropdown">
                     <img th:src="@{/assets/img/user-logo.webp}" width="50" height="30" alt="Profile" class="rounded-circle">
                     <span class="d-none d-md-block dropdown-toggle ps-2"
-                          th:text="${currentUser != null ? currentUser.username : (#authentication != null ? #authentication.name : 'Invité')}">
+                          th:text="${#authentication.principal instanceof T(fr.ece.rentauto.domaines.entities.CustomUserDetails) ? #authentication.principal.displayName : #authentication.name}">
                         J. Doe
                     </span>
                 </a><!-- End Profile Image Icon -->
 
                 <ul class="dropdown-menu dropdown-menu-end dropdown-menu-arrow profile">
                     <li class="dropdown-header">
-                        <h6 th:text="${#authentication.name}">John Doe</h6>
+                        <h6 th:text="${#authentication.principal instanceof T(fr.ece.rentauto.domaines.entities.CustomUserDetails) ? #authentication.principal.displayName : #authentication.name}">
+                            John Doe
+                        </h6>
                         <span th:if="${!#lists.isEmpty(#authentication.authorities)}"
                               th:text="${#strings.replace(#authentication.authorities[0].authority, 'ROLE_', '')}">
                             Rôle

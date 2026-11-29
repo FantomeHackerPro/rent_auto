@@ -34,7 +34,9 @@ public class SecurityConfig {
                                 "/api/auth/**",
                                 "/swagger-ui/**",
                                 "/swagger-ui.html",
-                                "/v3/api-docs/**"
+                                "/v3/api-docs/**",
+                                "/actuator/health",
+                                "/actuator/prometheus"
                         ).permitAll()
                         .requestMatchers(HttpMethod.PUT, "/api/users/update-password").permitAll()
                         .requestMatchers(HttpMethod.POST, "/api/users/new-user").permitAll()
@@ -60,7 +62,7 @@ public class SecurityConfig {
 
                         // Customers
                         .requestMatchers(HttpMethod.GET, "/customer", "/api/customers/**").hasAnyRole("AGENT", "MANAGER")
-                        .requestMatchers(HttpMethod.POST, "/api/customers/**").hasAnyRole("AGENT", "MANAGER")
+                        .requestMatchers(HttpMethod.POST, "/api/customers/**").hasAnyRole("AGENT", "MANAGER", "CUSTOMER")
                         .requestMatchers(HttpMethod.PUT, "/api/customers/**").hasAnyRole("AGENT", "MANAGER")
 
                         // Contract
@@ -85,7 +87,9 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.PUT, "/api/payments/**").hasAnyRole("AGENT", "MANAGER", "CUSTOMER")
 
                         // Staff
-                        .requestMatchers(HttpMethod.GET, "/staff", "/api/staffs/**").hasAnyRole("AGENT", "MANAGER", "ADMIN")
+                        .requestMatchers(HttpMethod.GET, "/staff").hasAnyRole("AGENT", "MANAGER")
+                        .requestMatchers(HttpMethod.GET, "/admin/staff").hasRole("ADMIN")
+                        .requestMatchers(HttpMethod.GET, "/api/staffs/**").hasAnyRole("AGENT", "MANAGER", "ADMIN")
                         .requestMatchers(HttpMethod.POST, "/api/staffs/**").hasAnyRole("MANAGER", "ADMIN")
                         .requestMatchers(HttpMethod.PUT, "/api/staffs/**").hasAnyRole("MANAGER", "ADMIN")
 

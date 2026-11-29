@@ -22,7 +22,7 @@
                         </div>
                     </div>
 
-                    <div class="col-md-12">
+                    <div class="col-md-6">
                         <div class="form-floating">
                             <input class="form-control" id="floatingEmail" name="email" placeholder="Email" type="email" required>
                             <label for="floatingEmail">Email <i class="text-danger">*</i></label>
@@ -42,19 +42,7 @@
                         </div>
                     </div>
 
-                    <div class="col-md-6">
-                        <div class="form-floating">
-                            <select class="form-select" id="floatingAgency" data-placeholder="" aria-label="floatingAgency"  name="agencyId" required>
-                                <option></option>
-                                <option th:each="ag : ${agencies}"
-                                        th:value="${ag.id}"
-                                        th:text="${ag.name}">
-                                </option>
-                            </select>
-                            <label for="floatingAgency">Agence <i class="text-danger">*</i></label>
-                            <div class="invalid-feedback">Veuillez sélectionner une agence.</div>
-                        </div>
-                    </div>
+                    <input type="hidden" name="agencyId">
 
                 </div>
             </div>
@@ -83,7 +71,7 @@
         $udpForm.find('input[name="name"]').val(data.name);
         $udpForm.find('input[name="surname"]').val(data.surname);
         $udpForm.find('input[name="email"]').val(data.email);
-        $udpForm.find('select[name="agencyId"]').val(data.agency.id).prop('selected', true);
+        $udpForm.find('input[name="agencyId"]').val(data.agency.id);
         $udpForm.find('select[name="role"]').val(data.role).prop('selected', true);
     });
 
@@ -104,7 +92,7 @@
             surname: $udpForm.find('input[name="surname"]').val().trim(),
             email: $udpForm.find('input[name="email"]').val().trim(),
             role: $udpForm.find('select[name="role"]').val().trim(),
-            agencyId: $udpForm.find('select[name="agencyId"]').val().trim()
+            agencyId: $udpForm.find('input[name="agencyId"]').val().trim()
         };
 
         $.ajax({

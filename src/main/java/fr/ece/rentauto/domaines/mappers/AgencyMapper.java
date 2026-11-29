@@ -43,6 +43,7 @@ public class AgencyMapper {
         response.setPhone(agency.getPhone());
         response.setName(agency.getName());
         response.setStaffs(StaffMapper.mapToStaffSummaryResponseList(agency.getStaffs()));
+        response.setCustomers(CustomerMapper.mapToCustomerSummaryResponseList(agency.getCustomers()));
         response.setVehicles(VehicleMapper.mapToVehicleSummaryResponseList(agency.getVehicles()));
         return response;
     }
