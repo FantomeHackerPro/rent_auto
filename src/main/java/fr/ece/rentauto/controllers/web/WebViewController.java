@@ -168,6 +168,9 @@ public class WebViewController {
     public String dashboardAdmin (Model model) {
         model.addAttribute("pageTitle", "Tableau de bord - Rent Auto");
         model.addAttribute("sectionTitle", "");
+        model.addAttribute("agencyCount", (long) this.agencyService.getAgencies().size());
+        model.addAttribute("staffCount", (long) this.staffService.getAllStaff().size());
+        model.addAttribute("userCount", (long) (this.userService.getUsers().size() - 1));
         model.addAttribute("sectionGroupTitle", "");
         model.addAttribute("content", "dashboard/admin/index");
 
@@ -263,6 +266,7 @@ public class WebViewController {
         model.addAttribute("sectionTitle", "");
         model.addAttribute("vehicles", vehicles);
         model.addAttribute("customer", customer);
+        model.addAttribute("agencyId", agencyId);
         model.addAttribute("sectionGroupTitle", "");
         model.addAttribute("content", "home/index");
         model.addAttribute("addModal", "home/add-booking");
